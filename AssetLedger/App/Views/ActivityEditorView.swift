@@ -36,7 +36,7 @@ struct ActivityEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker(store.t("Date"), selection: $date, displayedComponents: .date)
+                    DateField(label: store.t("Date"), date: $date, language: store.language, style: .formRow)
                     Picker(store.t("Type"), selection: $type) {
                         ForEach(ActivityType.allCases) { item in
                             Text(item.label(store.language)).tag(item)
@@ -80,6 +80,7 @@ struct ActivityEditorView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .keyboardDoneToolbar(store.t("Done"))
             .background(AppTheme.background(scheme).ignoresSafeArea())
             .navigationTitle(store.t(activity == nil ? "Add activity" : "Edit"))
             .toolbar {

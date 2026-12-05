@@ -60,8 +60,12 @@ simulator (iOS 26.3 runtime, deployment target iOS 17).
     also move the cash: sales add net proceeds to the **Tiền bán cổ phiếu** cash
     asset, and purchases deduct from a chosen cash/savings asset or use an
     external source without touching assets. Undo reverses the cash movement too.
-  - **Portfolio concentration and stress test**: stock exposure by ticker and
-    sector with a 40% concentration flag, plus a price-shock scenario.
+  - **Portfolio allocation and price simulation**: stock exposure by ticker and
+    sector with a 40% concentration flag, plus an interactive slider that
+    simulates a stock price drop (left) or rise (right).
+  - **Gold prices**: a buy/sell board for gold bars and rings from vang.today,
+    with tael/chỉ/gram conversion, spread and the last update time. Cached
+    quotes keep the board readable offline.
 - **Reports**: capture the current quarter, capture by exact date, add/edit
   manual past periods, snapshot history, stacked composition chart with a date
   range, allocation donut and net-worth bridge.

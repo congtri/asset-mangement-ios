@@ -16,12 +16,16 @@ struct TradeJournalView: View {
     @State private var note = ""
     @State private var error: String?
     @State private var fillToDelete: StockTradeFill?
-    @State private var pendingInput: TradeFillInput?
-    @State private var showSettlement = false
+    @State private var pendingTrade: PendingTrade?
     @State private var settlementUpdateCash = true
     @State private var fundingSource: FundingSource = .external
     @State private var settlementError: String?
     @State private var isSaving = false
+
+    private struct PendingTrade: Identifiable {
+        let id = UUID()
+        let input: TradeFillInput
+    }
 
     private enum FundingSource: Hashable {
         case external
@@ -44,7 +48,7 @@ struct TradeJournalView: View {
     }
 
     private var pendingDelta: Int {
-        guard let input = pendingInput else { return 0 }
+        guard let input = pendingTrade?.input else { return 0 }
         let gross = Int(input.quantity.rounded()) * input.price
         return input.side == .sell
             ? gross - input.fees - input.taxes
@@ -96,6 +100,7 @@ struct TradeJournalView: View {
             .frame(maxWidth: .infinity)
         }
         .background(AppTheme.background(scheme).ignoresSafeArea())
+        .keyboardDoneToolbar(store.t("Done"))
         .navigationTitle(store.t("Trade journal"))
         .alert(
             store.t("Undo latest trade fill?"),
@@ -112,8 +117,8 @@ struct TradeJournalView: View {
         } message: { _ in
             Text(store.t("This removes the journal entry, reverses its quantity and cost-basis change, and reverses any cash update. Only the latest fill can be undone."))
         }
-        .sheet(isPresented: $showSettlement) {
-            settlementSheet
+        .sheet(item: $pendingTrade) { trade in
+            settlementSheet(for: trade.input)
         }
     }
 
@@ -132,14 +137,7 @@ struct TradeJournalView: View {
                         .onChange(of: symbol) { _, newValue in
                             symbol = newValue.uppercased()
                         }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(store.t("Date"))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(AppTheme.muted(scheme))
-                        DatePicker("", selection: $date, displayedComponents: .date)
-                            .labelsHidden()
-                            .environment(\.locale, Locale(identifier: store.language == .vi ? "vi_VN" : "en_US"))
-                    }
+                    DateField(label: store.t("Date"), date: $date, language: store.language, style: .stacked)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -364,7 +362,8 @@ struct TradeJournalView: View {
             sector: sector,
             note: note
         )
-        pendingInput = input
+        KeyboardDismiss.resign()
+        pendingTrade = PendingTrade(input: input)
         settlementError = nil
         settlementUpdateCash = true
         if input.side == .buy {
@@ -376,7 +375,6 @@ struct TradeJournalView: View {
                 fundingSource = .external
             }
         }
-        showSettlement = true
     }
 
     private var selectedFundingAsset: Asset? {
@@ -385,7 +383,7 @@ struct TradeJournalView: View {
     }
 
     private func commit() {
-        guard let input = pendingInput else { return }
+        guard let input = pendingTrade?.input else { return }
         let target: TradeCashTarget
         if input.side == .sell {
             target = settlementUpdateCash ? .tradeCash : .external
@@ -406,9 +404,8 @@ struct TradeJournalView: View {
             taxes = "0"
             plannedPrice = ""
             note = ""
-            pendingInput = nil
+            pendingTrade = nil
             settlementError = nil
-            showSettlement = false
         } catch let tradeError as TradeFillError {
             settlementError = store.t(tradeError.code.message)
         } catch let cashError as TradeCashError {
@@ -418,10 +415,9 @@ struct TradeJournalView: View {
         }
     }
 
-    private var settlementSheet: some View {
+    private func settlementSheet(for input: TradeFillInput) -> some View {
         NavigationStack {
             Form {
-                if let input = pendingInput {
                     Section(store.t("Trade summary")) {
                         LabeledContent(store.t("Symbol"), value: input.symbol.uppercased())
                         LabeledContent(store.t("Trade side"), value: input.side.label(store.language))
@@ -519,7 +515,6 @@ struct TradeJournalView: View {
                         }
                         .disabled(isSaving)
                     }
-                }
             }
             .scrollContentBackground(.hidden)
             .background(AppTheme.background(scheme).ignoresSafeArea())
@@ -528,8 +523,7 @@ struct TradeJournalView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(store.t("Cancel")) {
-                        showSettlement = false
-                        pendingInput = nil
+                        pendingTrade = nil
                         settlementError = nil
                     }
                 }

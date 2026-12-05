@@ -64,6 +64,7 @@ enum L10n {
         "group.gold": "Vàng",
         "group.realEstate": "Bất động sản",
         "group.other": "Khác",
+        "Gold": "Vàng",
         "group.short.cash": "Tiền mặt",
         "group.short.savings": "Tiết kiệm",
         "group.short.stocks": "Cổ phiếu",
@@ -163,6 +164,7 @@ enum L10n {
         "Optional": "Không bắt buộc",
         "Track quantity and unit price": "Theo dõi số lượng và đơn giá",
         "Current value": "Giá trị hiện tại",
+        "Current price": "Giá hiện tại",
         "Cost": "Giá vốn",
         "Gain": "Lãi",
         "Loss": "Lỗ",
@@ -272,6 +274,20 @@ enum L10n {
         "vs. last snapshot": "so với kỳ trước",
         "Explore overview": "Khám phá tổng quan",
 
+        // Gold price board
+        "Gold prices": "Giá vàng",
+        "Buy and sell prices for gold bars and rings, converted by weight.":
+            "Giá mua và bán vàng miếng, vàng nhẫn, quy đổi theo đơn vị.",
+        "Gold bars": "Vàng miếng",
+        "Gold rings": "Vàng nhẫn",
+        "Spread": "Chênh lệch",
+        "Updated at": "Cập nhật lúc",
+        "Reference prices from vang.today.": "Giá tham khảo từ vang.today.",
+        "Could not load gold prices.": "Không tải được giá vàng.",
+        "Using saved prices.": "Đang dùng giá đã lưu.",
+        "No gold quotes available.": "Chưa có giá vàng.",
+        "Loading gold prices…": "Đang tải giá vàng…",
+
         // Tools
         "Tools": "Công cụ",
         "Investment tools that run on this device.": "Công cụ đầu tư chạy trên thiết bị này.",
@@ -283,12 +299,12 @@ enum L10n {
         "Stock trade journal": "Nhật ký giao dịch cổ phiếu",
         "Log stock fills, compare execution with your plan, and track realized P&L.":
             "Ghi lại các lần khớp lệnh, so sánh với kế hoạch và theo dõi lãi/lỗ đã thực hiện.",
-        "Portfolio concentration and stress test": "Phân bổ danh mục và mô phỏng biến động giá",
+        "Portfolio allocation and price simulation": "Phân bổ danh mục và mô phỏng biến động giá",
         "Analyze stock concentration by ticker and sector, and simulate price changes.":
             "Phân tích mức độ phân bổ cổ phiếu theo mã và ngành, đồng thời mô phỏng các mức biến động giá.",
         "Open tool": "Mở công cụ",
         "Trade journal": "Nhật ký giao dịch",
-        "Portfolio concentration": "Phân bổ danh mục",
+        "Portfolio allocation": "Phân bổ danh mục",
         "Reset defaults": "Khôi phục mặc định",
         "Export CSV": "Xuất CSV",
         "Back up JSON": "Sao lưu JSON",
@@ -415,6 +431,9 @@ enum L10n {
         "Std dev: trim": "Độ lệch chuẩn: hạ",
         "lower than holding": "thấp hơn giữ nguyên",
         "Scenario": "Kịch bản",
+        "Bull": "Tốt",
+        "Base": "Trung tính",
+        "Bear": "Xấu",
         "Cover": "Cover",
         "Expected value": "Kỳ vọng (EV)",
         "Std deviation": "Độ lệch chuẩn",
@@ -497,7 +516,7 @@ enum L10n {
         "Plan": "Kế hoạch",
         "Trim - hold (selected price)": "Hạ - giữ (giá chọn)",
         "H. Multiple holdings": "H. Nhiều mã cùng lúc",
-        "Estimate combined outcomes and common price shocks across multiple earnings positions.":
+        "Estimate combined outcomes when multiple earnings positions move with a common price scenario.":
             "Ước tính tác động tổng thể khi các mã sắp có BCTC cùng biến động theo một kịch bản giá chung.",
         "Add holding": "Thêm dòng",
         "Add current position": "Thêm mã đang mô phỏng",
@@ -511,7 +530,7 @@ enum L10n {
         "Own move %": "Biến động riêng %",
         "% sell": "% bán",
         "% cover": "% cover",
-        "Common portfolio shocks": "Mô phỏng biến động chung của danh mục",
+        "Common portfolio moves": "Mô phỏng biến động chung của danh mục",
         "Outcome": "Kết quả",
         "The listed holdings exceed the portfolio value in section 1. Check the inputs.":
             "Tổng giá trị các mã vượt tổng danh mục ở mục 1; hãy kiểm tra lại số liệu.",
@@ -624,7 +643,7 @@ enum L10n {
         "Could not undo this trade fill.": "Không hoàn tác được khớp lệnh này.",
 
         // Portfolio risk
-        "Stock share of net worth": "Tỷ trọng cổ phiếu trong tài sản ròng",
+        "Stock share of net worth": "Cổ phiếu/tài sản",
         "Scenario impact": "Tác động kịch bản",
         "Net worth after scenario": "Tài sản ròng sau kịch bản",
         "Exposure by ticker": "Phân bổ theo mã",
@@ -633,6 +652,10 @@ enum L10n {
             "Các dòng chiếm từ 40% giá trị cổ phiếu trở lên được làm nổi bật.",
         "No stock exposure to show.": "Chưa có cổ phiếu để hiển thị.",
         "Stock price change": "Thay đổi giá cổ phiếu",
+        "Decrease": "Giảm",
+        "Increase": "Tăng",
+        "Slide left to simulate a drop, right to simulate a rise. Results update as you drag.":
+            "Trượt sang trái để mô phỏng giảm, sang phải để mô phỏng tăng. Kết quả cập nhật ngay khi kéo.",
         "Enter a percentage from -100% to +100%.": "Nhập tỷ lệ từ -100% đến +100%.",
         "Enter a percentage between -100 and +100.": "Nhập tỷ lệ từ -100 đến +100.",
         "High concentration": "Phân bổ cao",
@@ -641,7 +664,7 @@ enum L10n {
         "Unclassified": "Chưa phân loại",
         "This is a scenario calculation, not a forecast or investment recommendation. It uses current asset values and does not model correlations or liquidity.":
             "Đây là tính toán kịch bản, không phải dự báo hay khuyến nghị đầu tư. Công cụ dùng giá trị tài sản hiện tại và không mô hình hóa tương quan hay thanh khoản.",
-        "Stock price stress test": "Mô phỏng biến động giá cổ phiếu",
+        "Stock price simulation": "Mô phỏng biến động giá cổ phiếu",
         "Only stock values change; other assets and liabilities stay the same.":
             "Chỉ giá trị cổ phiếu thay đổi; tài sản khác và nợ giữ nguyên.",
 

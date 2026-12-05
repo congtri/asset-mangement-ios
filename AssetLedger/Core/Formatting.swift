@@ -175,6 +175,14 @@ enum DateText {
         return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 
+    /// Day-month-year display without a month name, e.g. `05-12-2026`.
+    static func dmy(_ date: Date) -> String {
+        let isoDate = iso(date)
+        let parts = isoDate.split(separator: "-")
+        guard parts.count == 3 else { return isoDate }
+        return "\(parts[2])-\(parts[1])-\(parts[0])"
+    }
+
     static func todayISO() -> String {
         iso(Date())
     }

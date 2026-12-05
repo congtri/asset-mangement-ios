@@ -4,26 +4,18 @@ struct PortfolioRiskView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.colorScheme) private var scheme
 
-    @State private var changeInput = "-20"
+    @State private var priceChange: Double = -20
 
     private var summary: PortfolioRiskSummary {
         PortfolioRisk.summary(assets: store.data.assets, liabilities: store.data.liabilities)
     }
 
-    private var priceChangePercent: Double? {
-        let trimmed = changeInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let value = Double(trimmed), value.isFinite else { return nil }
-        return value
-    }
-
-    private var validScenario: Bool {
-        guard let value = priceChangePercent else { return false }
-        return value >= -100 && value <= 100
-    }
-
     private var stress: StressTestResult? {
-        guard validScenario, let value = priceChangePercent else { return nil }
-        return try? PortfolioRisk.stressTest(summary, priceChangePercent: value)
+        try? PortfolioRisk.stressTest(summary, priceChangePercent: priceChange)
+    }
+
+    private var tone: Color {
+        priceChange < 0 ? AppTheme.down : priceChange > 0 ? AppTheme.up : AppTheme.muted(scheme)
     }
 
     var body: some View {
@@ -70,61 +62,64 @@ struct PortfolioRiskView: View {
             .frame(maxWidth: .infinity)
         }
         .background(AppTheme.background(scheme).ignoresSafeArea())
-        .navigationTitle(store.t("Portfolio concentration"))
+        .navigationTitle(store.t("Portfolio allocation"))
     }
 
     private var stressCard: some View {
         ToolCard(
-            title: store.t("Stock price stress test"),
+            title: store.t("Stock price simulation"),
             subtitle: store.t("Only stock values change; other assets and liabilities stay the same.")
         ) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    TextField(store.t("Stock price change"), text: $changeInput)
-                        .keyboardType(.numbersAndPunctuation)
-                        .multilineTextAlignment(.trailing)
-                        .font(.system(.body, design: .rounded))
-                        .monospacedDigit()
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(AppTheme.surface2(scheme))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Text("%")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.muted(scheme))
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                Text(ToolFormat.signedPercent(priceChange, store.language, digits: 0))
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(tone)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .contentTransition(.numericText())
 
-                HStack(spacing: 8) {
-                    ForEach([-10.0, -20, -30], id: \.self) { value in
-                        Button {
-                            changeInput = String(Int(value))
-                        } label: {
-                            Text("\(Int(value))%")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    priceChangePercent == value
-                                        ? AppTheme.accentSoft(scheme)
-                                        : AppTheme.surface2(scheme)
-                                )
-                                .foregroundStyle(
-                                    priceChangePercent == value
-                                        ? AppTheme.accentStrong(scheme)
-                                        : AppTheme.muted(scheme)
-                                )
-                                .clipShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
+                Slider(value: $priceChange, in: -100...100, step: 1)
+                    .tint(tone)
+                    .accessibilityLabel(store.t("Stock price change"))
+                    .accessibilityValue(ToolFormat.signedPercent(priceChange, store.language, digits: 0))
+
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(store.t("Decrease"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.muted(scheme))
+                        Text("-100%")
+                            .font(.system(.caption2, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(AppTheme.muted(scheme))
                     }
                     Spacer()
+                    Button {
+                        priceChange = 0
+                    } label: {
+                        Text("0%")
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .monospacedDigit()
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(AppTheme.surface2(scheme))
+                            .foregroundStyle(AppTheme.ink(scheme))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(store.t("Increase"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.muted(scheme))
+                        Text("+100%")
+                            .font(.system(.caption2, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(AppTheme.muted(scheme))
+                    }
                 }
 
-                if !validScenario {
-                    ToolErrorText(text: store.t("Enter a percentage between -100 and +100."))
-                } else {
-                    ToolNote(text: store.t("Enter a percentage from -100% to +100%."))
-                }
+                ToolNote(text: store.t("Slide left to simulate a drop, right to simulate a rise. Results update as you drag."))
             }
         }
     }

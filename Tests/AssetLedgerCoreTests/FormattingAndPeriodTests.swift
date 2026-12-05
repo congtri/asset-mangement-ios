@@ -35,4 +35,9 @@ struct FormattingAndPeriodTests {
         #expect(DateText.iso(date) == "2026-11-30")
         #expect(Periods.snapshotEndDate("2026-Q4") == "2026-12-31")
     }
+
+    @Test func dmyDateDisplay() throws {
+        let date = try #require(DateText.parseISO("2026-12-05"))
+        #expect(DateText.dmy(date) == "05-12-2026")
+    }
 }

@@ -206,7 +206,7 @@ struct PreEarningsExtrasView: View {
     private var portfolioCard: some View {
         ToolCard(
             title: store.t("H. Multiple holdings"),
-            subtitle: store.t("Estimate combined outcomes and common price shocks across multiple earnings positions.")
+            subtitle: store.t("Estimate combined outcomes when multiple earnings positions move with a common price scenario.")
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
@@ -316,7 +316,7 @@ struct PreEarningsExtrasView: View {
                         }
                     }
 
-                    ToolSubhead(text: store.t("Common portfolio shocks"))
+                    ToolSubhead(text: store.t("Common portfolio moves"))
                     ToolTableView {
                         Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 8) {
                             GridRow {
@@ -473,9 +473,7 @@ struct PreEarningsExtrasView: View {
                         .padding(.vertical, 9)
                         .background(AppTheme.surface2(scheme))
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    DatePicker("", selection: $journalDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .environment(\.locale, Locale(identifier: store.language == .vi ? "vi_VN" : "en_US"))
+                    DateField(label: store.t("Date"), date: $journalDate, language: store.language, style: .inline)
                 }
                 TextField(store.t("Note"), text: $journalNote)
                     .padding(.horizontal, 12)

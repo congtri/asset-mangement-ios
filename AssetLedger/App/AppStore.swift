@@ -300,6 +300,17 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Stores freshly fetched quotes without touching asset values. Used by the
+    /// read-only gold price board so it can fall back to the last prices offline.
+    func cacheQuotes(_ fresh: [Quote]) {
+        guard !fresh.isEmpty else { return }
+        var byID: [String: Quote] = [:]
+        for quote in data.quotes { byID[quote.id] = quote }
+        for quote in fresh { byID[quote.id] = quote }
+        data.quotes = byID.values.sorted { $0.id < $1.id }
+        save()
+    }
+
     // MARK: - Backup
 
     func backupData() throws -> Data {

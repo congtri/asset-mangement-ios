@@ -162,10 +162,11 @@ struct ReportsView: View {
         .sheet(isPresented: $showDateCapture) {
             NavigationStack {
                 Form {
-                    DatePicker(store.t("Date"), selection: $captureDate, displayedComponents: .date)
+                    DateField(label: store.t("Date"), date: $captureDate, language: store.language, style: .formRow)
                     TextField(store.t("Note"), text: $captureNote, axis: .vertical)
                 }
                 .formStyle(.grouped)
+                .keyboardDoneToolbar(store.t("Done"))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(store.t("Cancel")) { showDateCapture = false }
@@ -360,13 +361,9 @@ struct ReportsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(title: store.t("Trend"), subtitle: store.t("Asset composition across snapshots"))
                 HStack(spacing: 10) {
-                    DatePicker(store.t("From date"), selection: $fromDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
+                    DateField(label: store.t("From date"), date: $fromDate, language: store.language, style: .inline)
                     Text("→").foregroundStyle(AppTheme.muted(scheme))
-                    DatePicker(store.t("To date"), selection: $toDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
+                    DateField(label: store.t("To date"), date: $toDate, language: store.language, style: .inline)
                 }
                 if trendSnapshots.isEmpty {
                     Text(store.t("No snapshots found in this date range."))

@@ -11,7 +11,7 @@ struct ToolsView: View {
                 toolLink(
                     icon: "slider.horizontal.3",
                     title: store.t("Pre-earnings simulator"),
-                    subtitle: store.t("Size a trim before earnings, stress-test the result and reconcile the plan with actual prices.")
+                    subtitle: store.t("Size a trim before earnings, model price moves, and reconcile the plan with actual prices.")
                 ) {
                     PreEarningsView()
                 }
@@ -26,10 +26,18 @@ struct ToolsView: View {
 
                 toolLink(
                     icon: "chart.pie.fill",
-                    title: store.t("Portfolio concentration and stress test"),
+                    title: store.t("Portfolio allocation and price simulation"),
                     subtitle: store.t("Analyze stock concentration by ticker and sector, and simulate price changes.")
                 ) {
                     PortfolioRiskView()
+                }
+
+                toolLink(
+                    icon: "seal.fill",
+                    title: store.t("Gold prices"),
+                    subtitle: store.t("Buy and sell prices for gold bars and rings, converted by weight.")
+                ) {
+                    GoldPricesView()
                 }
 
                 ToolNote(text: store.t("The toolkit runs entirely on this device. Nothing is uploaded and the inputs stay on this device."))
