@@ -48,7 +48,7 @@ enum L10n {
         "Net worth": "Tài sản ròng",
         "Total assets": "Tổng tài sản",
         "Total liabilities": "Tổng nợ",
-        "Assets tracked": "Tài sản đang theo dõi",
+        "Assets tracked": "Tài sản hiện tại",
         "Groups with value": "Nhóm có giá trị",
         "Groups": "Nhóm",
         "No change": "Không đổi",
@@ -278,14 +278,14 @@ enum L10n {
         "The toolkit runs entirely on this device. Nothing is uploaded and the inputs stay on this device.":
             "Bộ công cụ chạy hoàn toàn trên thiết bị này. Không có dữ liệu nào được tải lên.",
         "Pre-earnings simulator": "Mô phỏng trước BCTC",
-        "Size a trim before earnings, stress-test the result and reconcile the plan with actual prices.":
+        "Size a trim before earnings, model price moves, and reconcile the plan with actual prices.":
             "Tính mức hạ tỷ trọng trước báo cáo tài chính, mô phỏng các mức biến động giá và đối chiếu kế hoạch với giá thực tế.",
         "Stock trade journal": "Nhật ký giao dịch cổ phiếu",
         "Log stock fills, compare execution with your plan, and track realized P&L.":
             "Ghi lại các lần khớp lệnh, so sánh với kế hoạch và theo dõi lãi/lỗ đã thực hiện.",
         "Portfolio concentration and stress test": "Phân bổ danh mục và mô phỏng biến động giá",
         "Analyze stock concentration by ticker and sector, and simulate price changes.":
-            "Phân tích mức độ tập trung cổ phiếu theo mã và ngành, đồng thời mô phỏng các mức biến động giá.",
+            "Phân tích mức độ phân bổ cổ phiếu theo mã và ngành, đồng thời mô phỏng các mức biến động giá.",
         "Open tool": "Mở công cụ",
         "Trade journal": "Nhật ký giao dịch",
         "Portfolio concentration": "Phân bổ danh mục",
@@ -627,15 +627,15 @@ enum L10n {
         "Stock share of net worth": "Tỷ trọng cổ phiếu trong tài sản ròng",
         "Scenario impact": "Tác động kịch bản",
         "Net worth after scenario": "Tài sản ròng sau kịch bản",
-        "Exposure by ticker": "Tập trung theo mã",
-        "Exposure by sector": "Tập trung theo ngành",
+        "Exposure by ticker": "Phân bổ theo mã",
+        "Exposure by sector": "Phân bổ theo ngành",
         "Rows at 40% or more of stock value are highlighted.":
             "Các dòng chiếm từ 40% giá trị cổ phiếu trở lên được làm nổi bật.",
         "No stock exposure to show.": "Chưa có cổ phiếu để hiển thị.",
         "Stock price change": "Thay đổi giá cổ phiếu",
         "Enter a percentage from -100% to +100%.": "Nhập tỷ lệ từ -100% đến +100%.",
         "Enter a percentage between -100 and +100.": "Nhập tỷ lệ từ -100 đến +100.",
-        "High concentration": "Tập trung cao",
+        "High concentration": "Phân bổ cao",
         "Share of stocks": "Tỷ trọng cổ phiếu",
         "Share of net worth": "Tỷ trọng tài sản ròng",
         "Unclassified": "Chưa phân loại",
