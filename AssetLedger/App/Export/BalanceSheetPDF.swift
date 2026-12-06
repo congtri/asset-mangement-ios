@@ -47,6 +47,8 @@ private final class BalanceSheetPDFBuilder {
     private let language: AppLanguage
     private let pageRect: CGRect
     private let generatedAt: Date
+    private let previousQuarterSnapshot: Snapshot?
+    private let yearAgoSnapshot: Snapshot?
 
     private let margin: CGFloat = 40
     private let contentWidth: CGFloat
@@ -55,6 +57,7 @@ private final class BalanceSheetPDFBuilder {
 
     private let ink = UIColor(red: 0x14 / 255, green: 0x20 / 255, blue: 0x1A / 255, alpha: 1)
     private let muted = UIColor(red: 0x66 / 255, green: 0x73 / 255, blue: 0x6B / 255, alpha: 1)
+    private let lightMuted = UIColor(red: 0x8C / 255, green: 0x98 / 255, blue: 0x91 / 255, alpha: 1)
     private let line = UIColor(red: 0xE3 / 255, green: 0xE8 / 255, blue: 0xE2 / 255, alpha: 1)
     private let accent = UIColor(red: 0x0F / 255, green: 0x6B / 255, blue: 0x4F / 255, alpha: 1)
     private let down = UIColor(red: 0xD6 / 255, green: 0x45 / 255, blue: 0x45 / 255, alpha: 1)
@@ -73,14 +76,32 @@ private final class BalanceSheetPDFBuilder {
         self.pageRect = pageRect
         self.generatedAt = generatedAt
         self.contentWidth = pageRect.width - margin * 2
+
+        let currentPeriod = Periods.currentPeriod(generatedAt)
+        let previousPeriod = Periods.previousPeriod(currentPeriod)
+        let yearAgoPeriod: String? = {
+            guard let parts = Periods.quarterAndYear(currentPeriod) else { return nil }
+            return Periods.periodFromParts(year: parts.year - 1, quarter: parts.quarter)
+        }()
+        self.previousQuarterSnapshot = Self.latestSnapshot(in: data, period: previousPeriod)
+        self.yearAgoSnapshot = Self.latestSnapshot(in: data, period: yearAgoPeriod)
+    }
+
+    private static func latestSnapshot(in data: LedgerData, period: String?) -> Snapshot? {
+        guard let period else { return nil }
+        return data.snapshots
+            .filter { $0.period == period }
+            .max { $0.createdAt < $1.createdAt }
     }
 
     func render() {
         beginPage(first: true)
         drawDocumentHeader()
         drawSummary()
+        drawAllocation()
         drawAssets()
         drawLiabilities()
+        drawComparisonNote()
         drawFooter()
     }
 
@@ -165,14 +186,42 @@ private final class BalanceSheetPDFBuilder {
         let totalLiabilities = data.liabilities.reduce(0) { $0 + $1.amount }
         let netWorth = totalAssets - totalLiabilities
 
+        let boxes: [(String, Int, UIColor, String)] = [
+            (
+                L10n.text("Total assets", language),
+                totalAssets,
+                ink,
+                comparisonLine(
+                    current: totalAssets,
+                    qoq: previousQuarterSnapshot?.groups.total,
+                    yoy: yearAgoSnapshot?.groups.total
+                )
+            ),
+            (
+                L10n.text("Total liabilities", language),
+                totalLiabilities,
+                down,
+                comparisonLine(
+                    current: totalLiabilities,
+                    qoq: previousQuarterSnapshot?.liabilities,
+                    yoy: yearAgoSnapshot?.liabilities
+                )
+            ),
+            (
+                L10n.text("Net worth", language),
+                netWorth,
+                netWorth >= 0 ? accent : down,
+                comparisonLine(
+                    current: netWorth,
+                    qoq: previousQuarterSnapshot.map { LedgerMath.snapshotTotal($0) },
+                    yoy: yearAgoSnapshot.map { LedgerMath.snapshotTotal($0) }
+                )
+            ),
+        ]
+
         let gap: CGFloat = 10
         let boxWidth = (contentWidth - gap * 2) / 3
-        let boxHeight: CGFloat = 62
-        let boxes: [(String, Int, UIColor)] = [
-            (L10n.text("Total assets", language), totalAssets, ink),
-            (L10n.text("Total liabilities", language), totalLiabilities, down),
-            (L10n.text("Net worth", language), netWorth, netWorth >= 0 ? accent : down),
-        ]
+        let boxHeight: CGFloat = 82
 
         for (index, box) in boxes.enumerated() {
             let rect = CGRect(
@@ -196,8 +245,129 @@ private final class BalanceSheetPDFBuilder {
                 color: box.2,
                 rect: CGRect(x: rect.minX + 10, y: rect.minY + 28, width: rect.width - 20, height: 22)
             )
+            drawText(
+                box.3,
+                font: .systemFont(ofSize: 7.2, weight: .regular),
+                color: lightMuted,
+                rect: CGRect(x: rect.minX + 10, y: rect.minY + 55, width: rect.width - 20, height: 12)
+            )
         }
-        y += boxHeight + 24
+        y += boxHeight + 22
+    }
+
+    // MARK: - Allocation chart
+
+    private func drawAllocation() {
+        ensureSpace(210)
+        drawSectionTitle(L10n.text("Allocation", language))
+
+        let active = data.assets.filter { !$0.archived }
+        let groups = AssetGroup.allCases.compactMap { group -> (AssetGroup, Int)? in
+            let total = active
+                .filter { $0.group == group }
+                .reduce(0) { $0 + $1.value }
+            return total > 0 ? (group, total) : nil
+        }
+        let total = groups.reduce(0) { $0 + $1.1 }
+        guard total > 0 else {
+            drawEmpty(L10n.text("No data", language))
+            return
+        }
+
+        let chartSize: CGFloat = 150
+        let center = CGPoint(x: margin + chartSize / 2, y: y + chartSize / 2)
+        let radius = chartSize / 2 - 16
+        let ringWidth: CGFloat = 24
+        var start = -CGFloat.pi / 2
+
+        for (group, value) in groups {
+            let end = start + CGFloat(value) / CGFloat(total) * 2 * .pi
+            let path = UIBezierPath(
+                arcCenter: center,
+                radius: radius,
+                startAngle: start,
+                endAngle: end,
+                clockwise: true
+            )
+            path.lineWidth = ringWidth
+            color(for: group).setStroke()
+            path.stroke()
+            start = end
+        }
+
+        drawText(
+            L10n.text("Total assets", language),
+            font: .systemFont(ofSize: 8, weight: .medium),
+            color: muted,
+            rect: CGRect(x: center.x - 70, y: center.y - 12, width: 140, height: 12),
+            alignment: .center
+        )
+        drawText(
+            Money.format(total, language, compact: true),
+            font: .monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
+            color: ink,
+            rect: CGRect(x: center.x - 70, y: center.y + 2, width: 140, height: 16),
+            alignment: .center
+        )
+
+        let legendX = margin + chartSize + 26
+        let legendWidth = pageRect.width - margin - legendX
+        var legendY = y + 6
+        for (group, value) in groups {
+            let dot = UIBezierPath(ovalIn: CGRect(x: legendX, y: legendY + 2, width: 8, height: 8))
+            color(for: group).setFill()
+            dot.fill()
+            drawText(
+                group.label(language),
+                font: .systemFont(ofSize: 9),
+                color: ink,
+                rect: CGRect(x: legendX + 14, y: legendY, width: legendWidth - 78, height: 14)
+            )
+            drawText(
+                Money.percent(Double(value) / Double(total), language),
+                font: .monospacedDigitSystemFont(ofSize: 9, weight: .medium),
+                color: muted,
+                rect: CGRect(x: pageRect.width - margin - 64, y: legendY, width: 64, height: 14),
+                alignment: .right
+            )
+            legendY += 18
+        }
+
+        y += chartSize + 18
+    }
+
+    private func drawComparisonNote() {
+        ensureSpace(30)
+        drawText(
+            L10n.text("QoQ/YoY compare with the previous quarter and the same quarter last year. '-' means no comparable snapshot.", language),
+            font: .systemFont(ofSize: 7.5),
+            color: lightMuted,
+            rect: CGRect(x: margin, y: y, width: contentWidth, height: 22)
+        )
+        y += 18
+    }
+
+    // MARK: - Comparison helpers
+
+    private func comparisonLine(current: Int, qoq: Int?, yoy: Int?) -> String {
+        "QoQ \(percentChange(current: current, base: qoq)) · YoY \(percentChange(current: current, base: yoy))"
+    }
+
+    private func percentChange(current: Int, base: Int?) -> String {
+        guard let base, base != 0 else { return "-" }
+        let value = Double(current - base) / Double(base) * 100
+        let sign = value > 0 ? "+" : ""
+        return sign + Money.number(value, language, fractionDigits: 1) + "%"
+    }
+
+    private func color(for group: AssetGroup) -> UIColor {
+        let hex = group.colorHex
+        return UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
     }
 
     // MARK: - Assets
@@ -218,7 +388,7 @@ private final class BalanceSheetPDFBuilder {
                 .sorted { $0.value > $1.value }
             guard !items.isEmpty else { continue }
 
-            ensureSpace(34)
+            ensureSpace(48)
             let groupTotal = items.reduce(0) { $0 + $1.value }
             let share = totalAssets > 0 ? Double(groupTotal) / Double(totalAssets) : 0
             drawText(
@@ -235,6 +405,17 @@ private final class BalanceSheetPDFBuilder {
                 alignment: .right
             )
             y += 20
+            drawText(
+                comparisonLine(
+                    current: groupTotal,
+                    qoq: previousQuarterSnapshot?.groups[group],
+                    yoy: yearAgoSnapshot?.groups[group]
+                ),
+                font: .systemFont(ofSize: 8),
+                color: lightMuted,
+                rect: CGRect(x: margin + 4, y: y, width: contentWidth - 8, height: 12)
+            )
+            y += 15
             drawLine(from: CGPoint(x: margin, y: y), to: CGPoint(x: pageRect.width - margin, y: y), width: 0.5)
             y += 5
 
@@ -287,7 +468,7 @@ private final class BalanceSheetPDFBuilder {
             y += 18
         }
 
-        ensureSpace(28)
+        ensureSpace(42)
         y += 4
         drawLine(from: CGPoint(x: margin, y: y), to: CGPoint(x: pageRect.width - margin, y: y))
         y += 6
@@ -305,7 +486,18 @@ private final class BalanceSheetPDFBuilder {
             rect: CGRect(x: pageRect.width - margin - 132, y: y, width: 132, height: 18),
             alignment: .right
         )
-        y += 24
+        y += 20
+        drawText(
+            comparisonLine(
+                current: total,
+                qoq: previousQuarterSnapshot?.liabilities,
+                yoy: yearAgoSnapshot?.liabilities
+            ),
+            font: .systemFont(ofSize: 8),
+            color: lightMuted,
+            rect: CGRect(x: margin + 4, y: y, width: contentWidth - 8, height: 12)
+        )
+        y += 18
     }
 
     // MARK: - Drawing helpers
