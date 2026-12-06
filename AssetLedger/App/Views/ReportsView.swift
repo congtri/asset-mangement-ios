@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import UniformTypeIdentifiers
 
 struct ReportsView: View {
     @EnvironmentObject private var store: AppStore
@@ -18,6 +19,8 @@ struct ReportsView: View {
     @State private var snapshotsExpanded = true
     @State private var selectedTrendPeriod: String?
     @State private var selectedAllocationGroup: AssetGroup?
+    @State private var showPDFExporter = false
+    @State private var pdfDocument = PDFExportDocument()
 
     private var sortedDesc: [Snapshot] { store.sortedSnapshots.reversed() }
 
@@ -70,6 +73,8 @@ struct ReportsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 14) {
+                pdfCard
+
                 if store.data.snapshots.isEmpty {
                     EmptyStateCard(
                         icon: "chart.bar",
@@ -143,6 +148,16 @@ struct ReportsView: View {
             if selectedPeriod == nil { selectedPeriod = store.latestSnapshot?.period }
             configureDateRange()
         }
+        .fileExporter(
+            isPresented: $showPDFExporter,
+            document: pdfDocument,
+            contentType: .pdf,
+            defaultFilename: "asset-ledger-balance-sheet-\(DateText.todayISO()).pdf"
+        ) { result in
+            if case .success = result {
+                store.showToast(store.t("PDF exported"))
+            }
+        }
         .sheet(isPresented: $showSnapshotEditor) {
             SnapshotEditorView(snapshot: editingSnapshot) { period, groups, liabilities, note in
                 if var existing = editingSnapshot {
@@ -166,7 +181,7 @@ struct ReportsView: View {
                     TextField(store.t("Note"), text: $captureNote, axis: .vertical)
                 }
                 .formStyle(.grouped)
-                .keyboardDoneToolbar(store.t("Done"))
+                .keyboardDismissOnTapOutside()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(store.t("Cancel")) { showDateCapture = false }
@@ -356,6 +371,32 @@ struct ReportsView: View {
         .buttonStyle(.bordered)
     }
 
+    private var pdfCard: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: 12) {
+                CardTitle(
+                    title: store.t("PDF reports"),
+                    subtitle: store.t("Export the current balance sheet as a PDF file.")
+                )
+                Button {
+                    exportBalanceSheetPDF()
+                } label: {
+                    Label(store.t("Export balance sheet PDF"), systemImage: "doc.richtext")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.accent)
+            }
+        }
+    }
+
+    private func exportBalanceSheetPDF() {
+        pdfDocument = PDFExportDocument(
+            data: BalanceSheetPDF.render(data: store.data, language: store.language)
+        )
+        showPDFExporter = true
+    }
+
     private var trendCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -391,6 +432,17 @@ struct ReportsView: View {
                         domain: AssetGroup.allCases.map { $0.label(store.language) },
                         range: AssetGroup.allCases.map { Color(hex: $0.colorHex) }
                     )
+                    .chartYAxis {
+                        AxisMarks(position: .leading) { value in
+                            AxisGridLine()
+                            AxisValueLabel {
+                                if let amount = value.as(Double.self) {
+                                    Text(Money.format(Int(amount), store.language, compact: true, currency: false))
+                                        .font(.caption2)
+                                }
+                            }
+                        }
+                    }
                     .chartLegend(position: .bottom, alignment: .leading, spacing: 10)
                     .frame(height: 240)
                     .chartOverlay { proxy in

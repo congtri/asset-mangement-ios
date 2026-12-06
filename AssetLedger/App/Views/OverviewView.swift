@@ -9,6 +9,7 @@ struct OverviewView: View {
     @State private var assetEditor: AssetEditorTarget?
     @State private var liabilityEditor: LiabilityEditorTarget?
     @State private var pendingDelete: Asset?
+    @State private var pendingDeleteLiability: Liability?
     @State private var activityEditor: ActivityEditorTarget?
     @State private var selectedAllocationGroup: AssetGroup?
     @State private var showSettings = false
@@ -45,6 +46,7 @@ struct OverviewView: View {
                 netWorthCard
                 statsRow
                 allocationCard
+                liabilitiesCard
                 assetsCard
                 activityCard
             }
@@ -158,6 +160,22 @@ struct OverviewView: View {
             Button(store.t("Cancel"), role: .cancel) { pendingDelete = nil }
         } message: { asset in
             Text(String(format: store.t("Delete %@? This cannot be undone."), asset.name))
+        }
+        .alert(
+            store.t("Delete liability?"),
+            isPresented: Binding(
+                get: { pendingDeleteLiability != nil },
+                set: { if !$0 { pendingDeleteLiability = nil } }
+            ),
+            presenting: pendingDeleteLiability
+        ) { liability in
+            Button(store.t("Delete"), role: .destructive) {
+                store.deleteLiability(liability.id)
+                pendingDeleteLiability = nil
+            }
+            Button(store.t("Cancel"), role: .cancel) { pendingDeleteLiability = nil }
+        } message: { liability in
+            Text(String(format: store.t("Delete %@? This cannot be undone."), liability.name))
         }
     }
 
@@ -320,6 +338,116 @@ struct OverviewView: View {
                 }
             }
         }
+    }
+
+    private var sortedLiabilities: [Liability] {
+        store.data.liabilities.sorted { $0.amount > $1.amount }
+    }
+
+    private var liabilitiesCard: some View {
+        AppCard(padding: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionActionHeader(
+                    title: store.t("Liabilities"),
+                    subtitle: store.data.liabilities.isEmpty
+                        ? store.t("No liabilities yet")
+                        : Money.format(balance.liabilities, store.language, compact: true),
+                    actionTitle: store.t("Add")
+                ) {
+                    liabilityEditor = .new
+                }
+                .padding(18)
+
+                if store.data.liabilities.isEmpty {
+                    Text(store.t("Borrowings and other debt reduce net worth."))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.muted(scheme))
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 18)
+                } else {
+                    ForEach(sortedLiabilities) { liability in
+                        liabilityRow(liability)
+                        if liability.id != sortedLiabilities.last?.id {
+                            Divider().padding(.leading, 62)
+                        }
+                    }
+
+                    Divider()
+
+                    HStack {
+                        Text(store.t("Total liabilities"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.ink(scheme))
+                        Spacer()
+                        MoneyText(
+                            value: balance.liabilities,
+                            language: store.language,
+                            size: 15,
+                            weight: .semibold,
+                            color: AppTheme.down
+                        )
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    private func liabilityRow(_ liability: Liability) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                liabilityEditor = .edit(liability)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "creditcard.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppTheme.down)
+                        .frame(width: 34, height: 34)
+                        .background(AppTheme.downSoft(scheme))
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(liability.name)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.ink(scheme))
+                            .lineLimit(1)
+                        Text(liability.term.label(store.language))
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.muted(scheme))
+                    }
+                    Spacer(minLength: 8)
+                    MoneyText(
+                        value: liability.amount,
+                        language: store.language,
+                        size: 15,
+                        weight: .semibold,
+                        color: AppTheme.down
+                    )
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Menu {
+                Button {
+                    liabilityEditor = .edit(liability)
+                } label: {
+                    Label(store.t("Edit"), systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    pendingDeleteLiability = liability
+                } label: {
+                    Label(store.t("Delete"), systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundStyle(AppTheme.muted(scheme))
+                    .frame(width: 28)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 18)
     }
 
     private var activityCard: some View {

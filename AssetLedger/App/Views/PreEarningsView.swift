@@ -146,7 +146,7 @@ struct PreEarningsView: View {
             .frame(maxWidth: .infinity)
         }
         .background(AppTheme.background(scheme).ignoresSafeArea())
-        .keyboardDoneToolbar(store.t("Done"))
+        .keyboardDismissOnTapOutside()
         .navigationTitle(store.t("Pre-earnings simulator"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

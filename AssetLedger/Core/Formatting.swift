@@ -61,7 +61,7 @@ enum Money {
         let magnitude = abs(Double(value))
         let units: [(Double, String)]
         if language == .vi {
-            units = [(1_000_000_000_000, "NT"), (1_000_000_000, "T"), (1_000_000, "Tr"), (1_000, "N")]
+            units = [(1_000_000_000_000, " nghìn tỷ"), (1_000_000_000, " tỷ"), (1_000_000, " triệu"), (1_000, " nghìn")]
         } else {
             units = [(1_000_000_000_000, "T"), (1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")]
         }
