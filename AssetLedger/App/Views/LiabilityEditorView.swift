@@ -53,7 +53,7 @@ struct LiabilityEditorView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .keyboardDoneToolbar(store.t("Done"))
+            .keyboardDismissOnTapOutside()
             .background(AppTheme.background(scheme).ignoresSafeArea())
             .navigationTitle(store.t(liability == nil ? "Add liability" : "Edit"))
             .toolbar {

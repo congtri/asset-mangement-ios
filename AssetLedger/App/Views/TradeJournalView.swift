@@ -9,8 +9,8 @@ struct TradeJournalView: View {
     @State private var side: TradeSide = .buy
     @State private var quantity = ""
     @State private var price = ""
-    @State private var fees = "0"
-    @State private var taxes = "0"
+    @State private var fees = "0.15"
+    @State private var taxes = "0.1"
     @State private var plannedPrice = ""
     @State private var sector = ""
     @State private var note = ""
@@ -53,6 +53,35 @@ struct TradeJournalView: View {
         return input.side == .sell
             ? gross - input.fees - input.taxes
             : -(gross + input.fees + input.taxes)
+    }
+
+    private func percentValue(_ text: String) -> Double? {
+        let normalized = text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "%", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(normalized), value.isFinite, value >= 0, value <= 100 else {
+            return nil
+        }
+        return value
+    }
+
+    private var grossPreview: Int? {
+        guard let quantityValue = Money.parseQuantity(quantity),
+              quantityValue > 0,
+              let priceValue = Money.parse(price),
+              priceValue > 0 else { return nil }
+        return Int((quantityValue * Double(priceValue)).rounded())
+    }
+
+    private var feePreview: Int? {
+        guard let grossPreview, let percent = percentValue(fees) else { return nil }
+        return Int((Double(grossPreview) * percent / 100).rounded())
+    }
+
+    private var taxPreview: Int? {
+        guard side == .sell, let grossPreview, let percent = percentValue(taxes) else { return nil }
+        return Int((Double(grossPreview) * percent / 100).rounded())
     }
 
     private var sortedFills: [StockTradeFill] {
@@ -100,7 +129,7 @@ struct TradeJournalView: View {
             .frame(maxWidth: .infinity)
         }
         .background(AppTheme.background(scheme).ignoresSafeArea())
-        .keyboardDoneToolbar(store.t("Done"))
+        .keyboardDismissOnTapOutside()
         .navigationTitle(store.t("Trade journal"))
         .alert(
             store.t("Undo latest trade fill?"),
@@ -161,8 +190,21 @@ struct TradeJournalView: View {
                     field(store.t("Sector"), text: $sector, placeholder: store.t("Optional"), keyboard: .default)
                 }
                 HStack(spacing: 8) {
-                    field(store.t("Fees"), text: $fees)
-                    field(store.t("Taxes"), text: $taxes)
+                    field(store.t("Fee (%)"), text: $fees)
+                    field(store.t("Sell tax (%)"), text: $taxes)
+                        .disabled(side == .buy)
+                        .opacity(side == .buy ? 0.5 : 1)
+                }
+                if side == .buy {
+                    ToolNote(text: store.t("Tax applies to sells only."))
+                }
+                if let feePreview {
+                    ToolNote(
+                        text: "\(store.t("Fee amount")): \(ToolFormat.money(Double(feePreview), store.language))"
+                            + (side == .sell && taxPreview != nil
+                                ? " · \(store.t("Tax amount")): \(ToolFormat.money(Double(taxPreview ?? 0), store.language))"
+                                : "")
+                    )
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(store.t("Thesis / notes"))
@@ -339,8 +381,8 @@ struct TradeJournalView: View {
         }
         guard let parsedPrice = Money.parse(price),
               parsedPrice > 0,
-              let parsedFees = Money.parse(fees),
-              let parsedTaxes = Money.parse(taxes),
+              let feePercent = percentValue(fees),
+              let taxPercent = side == .sell ? percentValue(taxes) : 0,
               plannedPrice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || (Money.parse(plannedPrice).map { $0 > 0 } ?? false) else {
             error = store.t("Check the quantity, price, fees, and taxes.")
@@ -350,14 +392,20 @@ struct TradeJournalView: View {
             ? nil
             : Money.parse(plannedPrice)
 
+        let grossAmount = Int((parsedQuantity * Double(parsedPrice)).rounded())
+        let feeAmount = Int((Double(grossAmount) * feePercent / 100).rounded())
+        let taxAmount = side == .sell
+            ? Int((Double(grossAmount) * taxPercent / 100).rounded())
+            : 0
+
         let input = TradeFillInput(
             symbol: symbol,
             date: DateText.iso(date),
             side: side,
             quantity: parsedQuantity,
             price: parsedPrice,
-            fees: parsedFees,
-            taxes: parsedTaxes,
+            fees: feeAmount,
+            taxes: taxAmount,
             plannedPrice: parsedPlanned,
             sector: sector,
             note: note
@@ -400,8 +448,8 @@ struct TradeJournalView: View {
             _ = try store.recordTradeFill(input, cash: target, cashDelta: delta)
             quantity = ""
             price = ""
-            fees = "0"
-            taxes = "0"
+            fees = "0.15"
+            taxes = "0.1"
             plannedPrice = ""
             note = ""
             pendingTrade = nil

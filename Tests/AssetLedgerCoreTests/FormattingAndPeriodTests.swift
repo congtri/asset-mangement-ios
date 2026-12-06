@@ -7,8 +7,9 @@ struct FormattingAndPeriodTests {
         #expect(Money.format(100_000_000, .vi) == "₫100.000.000")
         #expect(Money.format(100_000_000, .en) == "₫100,000,000")
         #expect(Money.format(-2_500_000, .vi) == "−₫2.500.000")
-        #expect(Money.format(1_422_250_000, .vi, compact: true) == "₫1,4T")
+        #expect(Money.format(1_422_250_000, .vi, compact: true) == "₫1,4 tỷ")
         #expect(Money.format(1_422_250_000, .en, compact: true) == "₫1.4B")
+        #expect(Money.format(950_000_000, .vi, compact: true) == "₫950 triệu")
     }
 
     @Test func moneyParsing() {

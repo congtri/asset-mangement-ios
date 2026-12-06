@@ -109,19 +109,62 @@ struct DateField: View {
 }
 
 extension View {
-    /// Adds a "Done" button above the keyboard and enables swipe-to-dismiss
-    /// for decimal/number pads that have no return key.
-    func keyboardDoneToolbar(_ doneTitle: String) -> some View {
+    /// Keeps swipe-to-dismiss and hides the keyboard when the user taps outside
+    /// a text field. No "Done" accessory bar is added.
+    func keyboardDismissOnTapOutside() -> some View {
         scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(doneTitle) {
-                        KeyboardDismiss.resign()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-            }
+            .background(KeyboardDismissInstaller())
+    }
+}
+
+private struct KeyboardDismissInstaller: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        WindowHookView()
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+private final class WindowHookView: UIView {
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard let window else { return }
+        KeyboardTapDismiss.shared.install(on: window)
+    }
+}
+
+@MainActor
+private final class KeyboardTapDismiss: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardTapDismiss()
+
+    private var installed: [ObjectIdentifier: UITapGestureRecognizer] = [:]
+
+    func install(on window: UIWindow) {
+        let identifier = ObjectIdentifier(window)
+        guard installed[identifier] == nil else { return }
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        window.addGestureRecognizer(tap)
+        installed[identifier] = tap
+    }
+
+    @objc private func handleTap() {
+        KeyboardDismiss.resign()
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldReceive touch: UITouch
+    ) -> Bool {
+        var view: UIView? = touch.view
+        while let current = view {
+            if current is UITextInput { return false }
+            if current is UIControl { return false }
+            view = current.superview
+        }
+        return true
     }
 }
 

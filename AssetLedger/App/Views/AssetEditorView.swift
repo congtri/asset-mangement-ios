@@ -196,7 +196,7 @@ struct AssetEditorView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .keyboardDoneToolbar(store.t("Done"))
+            .keyboardDismissOnTapOutside()
             .background(AppTheme.background(scheme).ignoresSafeArea())
             .navigationTitle(store.t(asset == nil ? "Add asset" : "Edit"))
             .toolbar {
