@@ -150,6 +150,8 @@ enum L10n {
         "Balance sheet": "Bảng cân đối kế toán",
         "Generated on": "Tạo ngày",
         "Page": "Trang",
+        "QoQ/YoY compare with the previous quarter and the same quarter last year. '-' means no comparable snapshot.":
+            "QoQ/YoY so với quý trước và cùng kỳ năm trước. '-' nếu chưa có kỳ so sánh.",
 
         // Assets
         "Add asset": "Thêm tài sản",
