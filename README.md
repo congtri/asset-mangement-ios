@@ -221,3 +221,18 @@ backups and can be deleted to force a full merge on the next sync.
 
 All amounts are whole Vietnamese dong. Gold gain/loss always uses the shop
 buy-in price (what you receive when selling).
+
+## License
+
+Released under the MIT License. See [LICENSE](./LICENSE). The web companion
+project is released under the same license.
+
+The iOS app has no third-party source dependencies; see
+[THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md).
+
+## Disclaimer
+
+Asset Ledger is a personal record-keeping tool, not financial, tax, or
+investment advice. Use it at your own risk. Live stock and gold prices come from
+third-party services and may be delayed, incomplete, or unavailable. Keep
+independent backups of important data.
