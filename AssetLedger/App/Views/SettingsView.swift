@@ -64,7 +64,9 @@ struct SettingsView: View {
                 Text(store.t("Stock prices come directly from DNSE. Gold quotes come from vang.today."))
             }
 
-            Section(store.t("Backup & restore")) {
+            SyncStatusSection(sync: store.syncManager)
+
+            Section {
                 Button {
                     do {
                         exportDocument = BackupDocument(data: try store.backupData())
@@ -92,6 +94,10 @@ struct SettingsView: View {
                     Text(store.data.settings.lastRestoreAt.map { DateText.dateTime($0, store.language) } ?? store.t("Never"))
                         .foregroundStyle(AppTheme.muted(scheme))
                 }
+            } header: {
+                Text(store.t("Backup & restore"))
+            } footer: {
+                Text(store.t("Backups stay independent of iCloud. If sync is enabled, restoring a backup merges it with iCloud data by newest change instead of creating duplicates."))
             }
 
             Section {
@@ -101,7 +107,12 @@ struct SettingsView: View {
                     Label(store.t("Erase all data"), systemImage: "trash")
                 }
             } footer: {
-                Text(store.t("This permanently removes all local data."))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.t("This permanently removes all local data."))
+                    if store.syncManager.isConfigured {
+                        Text(store.t("With iCloud sync enabled, erasing also removes the synced copy on your other devices."))
+                    }
+                }
             }
 
             Section(store.t("About")) {

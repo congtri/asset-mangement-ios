@@ -15,14 +15,15 @@ final class AppStore: ObservableObject {
     @Published var isRefreshing = false
 
     private let fileStore: LedgerFileStore
+    private var lastSavedData: LedgerData
+    private var suppressSyncObservation = false
+    lazy var syncManager = CloudSyncManager(host: self)
 
     init(fileStore: LedgerFileStore = .default, data: LedgerData? = nil) {
         self.fileStore = fileStore
-        if let data {
-            self.data = data
-        } else {
-            self.data = (try? fileStore.load()) ?? .empty
-        }
+        let loaded = data ?? (try? fileStore.load()) ?? .empty
+        self.data = loaded
+        self.lastSavedData = loaded
     }
 
     var language: AppLanguage { data.settings.language }
@@ -41,8 +42,35 @@ final class AppStore: ObservableObject {
     }
 
     func save() {
+        let previous = lastSavedData
+        lastSavedData = data
         do {
             try fileStore.save(data)
+        } catch {
+            showToast(t("Save failed. Try again."), error: true)
+        }
+        guard !suppressSyncObservation, previous != data else { return }
+        syncManager.localDataDidChange(previous: previous, current: data)
+    }
+
+    // MARK: - iCloud sync
+
+    var currentData: LedgerData { data }
+
+    func startSync() {
+        syncManager.start()
+    }
+
+    func syncNow() {
+        syncManager.syncNow()
+    }
+
+    func applySyncedData(_ newData: LedgerData) {
+        guard newData != data else { return }
+        data = newData
+        lastSavedData = newData
+        do {
+            try fileStore.save(newData)
         } catch {
             showToast(t("Save failed. Try again."), error: true)
         }
@@ -324,16 +352,26 @@ final class AppStore: ObservableObject {
         let didAccess = url.startAccessingSecurityScopedResource()
         defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
         let raw = try Data(contentsOf: url)
-        data = try BackupCodec.importBackup(raw, currentSettings: data.settings)
+        let imported = try BackupCodec.importBackup(raw, currentSettings: data.settings)
+        suppressSyncObservation = true
+        data = imported
         save()
+        suppressSyncObservation = false
+        syncManager.resetAfterRestore(imported)
         showToast(t("Data restored"))
     }
 
     func eraseAllData() {
+        let previous = data
         var settings = data.settings
         settings.onboardingComplete = true
         settings.lastRestoreAt = nil
+        suppressSyncObservation = true
         data = LedgerData(settings: settings)
         save()
+        suppressSyncObservation = false
+        syncManager.resetAfterEraseAll(previous: previous)
     }
 }
+
+extension AppStore: CloudSyncHost {}

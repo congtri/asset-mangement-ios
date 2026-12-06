@@ -58,6 +58,9 @@ struct RootView: View {
         }
         .background(AppTheme.background(scheme).ignoresSafeArea())
         .preferredColorScheme(store.data.settings.themeMode.colorScheme)
+        .task {
+            store.startSync()
+        }
         .sheet(isPresented: $showFirstAsset) {
             AssetEditorView(asset: nil) { asset in
                 store.upsertAsset(asset)

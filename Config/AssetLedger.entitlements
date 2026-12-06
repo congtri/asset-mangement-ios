@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  CloudKit is opt-in. To enable it:
+	  1. Use an Apple Developer Program team (a free Personal Team cannot
+	     enable iCloud/CloudKit).
+	  2. In Xcode → Signing & Capabilities, add the iCloud capability with
+	     CloudKit and the container iCloud.com.assetledger.ios.
+	  3. Add Push Notifications and Background Modes → Remote notifications.
+	  4. Point CODE_SIGN_ENTITLEMENTS at this file (Xcode normally does this
+	     when the capability is added).
+	  5. Add CLOUDKIT_ENABLED to SWIFT_ACTIVE_COMPILATION_CONDITIONS.
+	-->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.assetledger.ios</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+</dict>
+</plist>

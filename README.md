@@ -73,6 +73,10 @@ simulator (iOS 26.3 runtime, deployment target iOS 17).
   needed) and gold quotes from vang.today. Prices are cached in the local store.
 - **Settings**: Vietnamese/English, system/light/dark theme, gold valuation basis,
   price refresh, backup export/import and erase-all.
+- **Optional iCloud sync**: a local-first CloudKit private-database sync for the
+  financial document, with deterministic per-entity conflict handling and a
+  status section in Settings. Disabled by default until the iCloud capability,
+  entitlement and build flag are configured (see below).
 - **iPad**: `NavigationSplitView` sidebar layout. iPhone uses a five-tab bar and
   opens Settings from the Overview toolbar.
 - **Backup compatibility**: exports and imports the same
@@ -129,6 +133,76 @@ swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0 -swift-version 5 \
   $(find AssetLedger/Core AssetLedger/App -name '*.swift')
 ```
 
+## iCloud sync (optional)
+
+The app is local-first: every edit is written to `ledger.json` first. iCloud
+sync is a separate layer that only mirrors the financial document (assets,
+liabilities, activities, snapshots and stock trade fills) through the CloudKit
+private database. Quotes, device preferences (language/theme/onboarding) and the
+pre-earnings toolkit data stay local.
+
+CloudKit is compiled in but **disabled by default** because the current signing
+profile does not include the iCloud capability. Without it the app still builds
+and runs, and Settings shows **Not configured**.
+
+Requirements:
+
+- An Apple Developer Program team. A free Personal Team cannot enable
+  iCloud/CloudKit.
+- The CloudKit container identifier `iCloud.com.assetledger.ios` (or update both
+  `CloudSyncConfig.containerIdentifier` and `Config/AssetLedger.entitlements`).
+
+Manual setup in Xcode:
+
+1. **Signing & Capabilities → + Capability → iCloud**, check **CloudKit** and add
+   the container `iCloud.com.assetledger.ios`.
+2. Add **Push Notifications** and enable **Background Modes → Remote
+   notifications** (used for CloudKit change notifications; launch/foreground
+   sync works without push).
+3. Use `Config/AssetLedger.entitlements` as the target's
+   `CODE_SIGN_ENTITLEMENTS`. Xcode normally creates this when the iCloud
+   capability is added; merge the two files if needed.
+4. Add `CLOUDKIT_ENABLED` to `SWIFT_ACTIVE_COMPILATION_CONDITIONS` for both Debug
+   and Release.
+5. Confirm the App ID for `com.assetledger.ios` has iCloud enabled in the Apple
+   Developer portal, then regenerate the provisioning profile.
+6. Test with two devices signed in to the same Apple Account. Unit tests cannot
+   verify real CloudKit delivery.
+
+How the sync works:
+
+- A local tracker diffs each save and assigns per-entity modification
+  timestamps. Changes are debounced (1.2 s) and uploaded as one versioned
+  `LedgerDocument` record.
+- Sync runs at launch, on foreground, after CloudKit notifications (when push is
+  configured), and from **Settings → iCloud Sync → Sync now**.
+- Fetching skips the payload when the server revision has not changed.
+- Conflicts are resolved deterministically per entity: newest modification wins,
+  an explicit deletion wins a timestamp tie, and canonical JSON breaks remaining
+  ties. Snapshots are deduplicated by period.
+- Restoring a backup merges by timestamps instead of deleting records missing
+  from the backup. **Erase all data** creates tombstones so the deletion
+  propagates to other devices.
+- The sync status (not configured, unavailable, signed out, syncing, up to date,
+  failed) is shown in Settings.
+
+Known limitations:
+
+- Real multi-device CloudKit behavior requires devices and an iCloud account; it
+  is not claimed to be verified by simulator or unit tests.
+- The payload is a single CKAsset. Very large ledgers could eventually exceed
+  practical sync sizes; there is no chunking yet.
+- Conflict resolution relies on device clocks. Large clock skew can affect which
+  edit wins.
+- Restoring a backup with different IDs for the same real-world asset cannot be
+  deduplicated automatically (snapshot periods are deduplicated).
+- Concurrent trades on the same symbol merge per entity: the newest holding
+  snapshot wins while both journal fills are kept, so the holding may need a
+  manual check.
+- **Erase all** tombstones the records known to this device. Records created on
+  another device that this device has not synced yet can reappear on the next
+  merge.
+
 ## Data
 
 The local store is `Application Support/AssetLedger/ledger.json`. Backups use the
@@ -139,6 +213,11 @@ The pre-earnings toolkit keeps its own state in
 `Application Support/AssetLedger/pre-earnings.json`. Use the simulator's menu to
 export/restore the same `v: 3` JSON file shape as the web tool. Trade fills are
 part of the main ledger and main backup.
+
+iCloud synchronization keeps its tracker state (device ID, per-entity timestamps,
+tombstones and the last server revision) in
+`Application Support/AssetLedger/sync-state.json`. This file is not part of
+backups and can be deleted to force a full merge on the next sync.
 
 All amounts are whole Vietnamese dong. Gold gain/loss always uses the shop
 buy-in price (what you receive when selling).

@@ -258,6 +258,34 @@ enum L10n {
             "Ứng dụng theo dõi tài sản ròng, hoạt động offline trên iPhone và iPad.",
         "Local data stays on this device.": "Dữ liệu chỉ nằm trên thiết bị này.",
 
+        // iCloud sync
+        "iCloud Sync": "Đồng bộ iCloud",
+        "Not configured": "Chưa cấu hình",
+        "iCloud unavailable": "iCloud không khả dụng",
+        "Signed out of iCloud": "Chưa đăng nhập iCloud",
+        "Synchronizing…": "Đang đồng bộ…",
+        "Up to date": "Đã cập nhật",
+        "Sync failed": "Đồng bộ thất bại",
+        "Sync now": "Đồng bộ ngay",
+        "Last sync": "Lần đồng bộ cuối",
+        "This build has not been configured for iCloud. See the README for the CloudKit setup steps.":
+            "Bản dựng này chưa cấu hình iCloud. Xem README để biết các bước thiết lập CloudKit.",
+        "iCloud is temporarily unavailable. Your data remains fully usable on this device.":
+            "iCloud tạm thời không khả dụng. Dữ liệu vẫn dùng bình thường trên thiết bị này.",
+        "Sign in to iCloud in the Settings app to sync across devices.":
+            "Đăng nhập iCloud trong ứng dụng Cài đặt để đồng bộ giữa các thiết bị.",
+        "Synchronizing changes…": "Đang đồng bộ thay đổi…",
+        "Your ledger is up to date across devices using this Apple Account.":
+            "Sổ tài sản đã được cập nhật trên các thiết bị dùng cùng Apple Account.",
+        "Sync failed. Your data is safe on this device; try again when the connection improves.":
+            "Đồng bộ thất bại. Dữ liệu vẫn an toàn trên thiết bị này; hãy thử lại khi kết nối tốt hơn.",
+        "CloudKit is not enabled in this build. Add the iCloud capability, the entitlement, and the CLOUDKIT_ENABLED flag as described in the README.":
+            "CloudKit chưa được bật trong bản dựng này. Thêm capability iCloud, entitlement và cờ CLOUDKIT_ENABLED theo hướng dẫn trong README.",
+        "Backups stay independent of iCloud. If sync is enabled, restoring a backup merges it with iCloud data by newest change instead of creating duplicates.":
+            "Bản sao lưu vẫn độc lập với iCloud. Nếu bật đồng bộ, khôi phục bản sao lưu sẽ gộp với dữ liệu iCloud theo thay đổi mới nhất thay vì tạo bản trùng.",
+        "With iCloud sync enabled, erasing also removes the synced copy on your other devices.":
+            "Khi bật đồng bộ iCloud, xóa dữ liệu cũng xóa bản đã đồng bộ trên các thiết bị khác.",
+
         // Prices
         "Refresh prices": "Cập nhật giá",
         "Updating prices…": "Đang cập nhật giá…",
@@ -643,7 +671,7 @@ enum L10n {
         "Could not undo this trade fill.": "Không hoàn tác được khớp lệnh này.",
 
         // Portfolio risk
-        "Stock share of net worth": "Cổ phiếu/tài sản",
+        "Stock share of net worth": "Cổ phiếu/Tài sản",
         "Scenario impact": "Tác động kịch bản",
         "Net worth after scenario": "Tài sản ròng sau kịch bản",
         "Exposure by ticker": "Phân bổ theo mã",
