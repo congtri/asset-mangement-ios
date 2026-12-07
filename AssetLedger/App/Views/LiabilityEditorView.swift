@@ -36,7 +36,8 @@ struct LiabilityEditorView: View {
                     HStack {
                         Text(store.t("Amount"))
                         Spacer()
-                        TextField("0", text: $amountText)
+                        TextField("0", text: $amountText.groupedNumber(allowsDecimal: false))
+                            .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
                     }
