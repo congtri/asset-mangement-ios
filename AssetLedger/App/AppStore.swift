@@ -268,21 +268,24 @@ final class AppStore: ObservableObject {
             guard !asset.archived, let quantity = asset.quantity, quantity > 0 else { continue }
             if asset.priceKind == .stock,
                let symbol = asset.symbol?.uppercased(),
-               let quote = stockQuotes[symbol] {
+               let quote = stockQuotes[symbol],
+               let value = Money.safeInt(quantity * Double(quote.market)) {
                 data.assets[index].unitPrice = quote.market
-                data.assets[index].value = Int((quantity * Double(quote.market)).rounded())
+                data.assets[index].value = value
                 data.assets[index].updatedAt = now
             } else if asset.priceKind == .gold {
                 let code = GoldCatalog.productCode(asset.symbol)
                 if let quote = goldQuotes[code] {
                     let buy = GoldCatalog.pricePerUnit(quote, basis: .buyBack, unit: asset.unit)
                     let sell = GoldCatalog.pricePerUnit(quote, basis: .market, unit: asset.unit)
-                    data.assets[index].shopBuyPrice = buy
-                    data.assets[index].shopSellPrice = sell
                     let basis = data.settings.goldBasis == .buyBack ? buy : sell
-                    data.assets[index].unitPrice = basis
-                    data.assets[index].value = Int((quantity * Double(basis)).rounded())
-                    data.assets[index].updatedAt = now
+                    if let value = Money.safeInt(quantity * Double(basis)) {
+                        data.assets[index].shopBuyPrice = buy
+                        data.assets[index].shopSellPrice = sell
+                        data.assets[index].unitPrice = basis
+                        data.assets[index].value = value
+                        data.assets[index].updatedAt = now
+                    }
                 }
             }
         }

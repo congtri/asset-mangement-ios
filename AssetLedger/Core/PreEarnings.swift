@@ -213,7 +213,7 @@ struct SensitivityRow: Identifiable, Equatable, Sendable {
     var selected: Bool
     var outcome: EvalSold
 
-    var id: Int { Int((movePct * 100).rounded()) }
+    var id: String { "\(selected ? "selected-" : "")\(movePct)" }
 }
 
 enum HeatMetric: String, CaseIterable, Identifiable, Sendable {
@@ -308,6 +308,12 @@ struct ExitComparison: Equatable, Sendable {
 // MARK: - Engine
 
 enum PreEarnings {
+    /// A finite, non-negative value capped to a broad but safe maximum.
+    private static func nonNegative(_ value: Double, max upper: Double) -> Double {
+        guard value.isFinite else { return 0 }
+        return Swift.min(Swift.max(0, value), upper)
+    }
+
     static func clamp(_ value: Double, _ lower: Double, _ upper: Double) -> Double {
         guard value.isFinite else { return lower }
         return Swift.min(upper, Swift.max(lower, value))
@@ -315,31 +321,31 @@ enum PreEarnings {
 
     static func toConfig(_ input: PreEarningsInputs) -> PreEarningsConfig {
         PreEarningsConfig(
-            N: Swift.max(0, input.shares),
-            C: Swift.max(0, input.cost),
-            P: Swift.max(0, input.price),
-            NAV: Swift.max(0, input.nav),
+            N: nonNegative(input.shares, max: 1e12),
+            C: nonNegative(input.cost, max: 1e15),
+            P: nonNegative(input.price, max: 1e15),
+            NAV: nonNegative(input.nav, max: 1e15),
             s: clamp(input.sellPct / 100, 0, 1),
             mode: input.mode,
             targetW: clamp(input.targetWeightPct / 100, 0, 1),
             lot: input.lot,
             cov: clamp(input.coverPct / 100, 0, 1),
-            maxLoss: Swift.max(0, input.maxLoss),
+            maxLoss: nonNegative(input.maxLoss, max: 1e15),
             m: clamp(input.movePct / 100, -0.99, 1),
-            postIn: Swift.max(0, input.postPrice),
+            postIn: nonNegative(input.postPrice, max: 1e15),
             aft: clamp(input.afterPct / 100, -0.99, 1),
-            sellPx: Swift.max(0, input.sellPrice),
-            coverPx: Swift.max(0, input.coverPrice),
-            fee: Swift.max(0, input.feePct) / 100,
-            tax: Swift.max(0, input.taxPct) / 100,
+            sellPx: nonNegative(input.sellPrice, max: 1e15),
+            coverPx: nonNegative(input.coverPrice, max: 1e15),
+            fee: clamp(input.feePct, 0, 100) / 100,
+            tax: clamp(input.taxPct, 0, 100) / 100,
             band: clamp((input.bandPct == 0 ? 7 : input.bandPct) / 100, 0.001, 0.5),
-            tPlus: Swift.max(0, input.tPlus.rounded()),
+            tPlus: clamp(input.tPlus.rounded(), 0, 60),
             fill: clamp(input.fillPct / 100, 0, 1),
-            lambda: Swift.max(0, input.lambda),
+            lambda: nonNegative(input.lambda, max: 1e6),
             scenarios: input.scenarios.map {
                 PreEarningsConfig.Scenario(
                     move: clamp($0.movePct / 100, -0.99, 1),
-                    probability: Swift.max(0, $0.probability)
+                    probability: clamp($0.probability, 0, 1e6)
                 )
             }
         )

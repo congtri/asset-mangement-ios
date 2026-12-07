@@ -148,7 +148,7 @@ struct Asset: Codable, Identifiable, Hashable, Sendable {
               let shopBuyPrice,
               quantity > 0,
               shopBuyPrice > 0 else { return nil }
-        return Int((quantity * Double(shopBuyPrice)).rounded())
+        return Money.safeInt(quantity * Double(shopBuyPrice))
     }
 
     var gainLoss: GainLoss? {

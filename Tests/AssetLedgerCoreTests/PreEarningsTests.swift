@@ -98,6 +98,51 @@ struct PreEarningsTests {
         #expect(rows.dropFirst().allSatisfy { !$0.selected })
     }
 
+    @Test func hugeInputsDoNotTrapOrDuplicateRowIDs() {
+        var input = PreEarningsInputs()
+        input.shares = 1e20
+        input.cost = 1e20
+        input.price = 1e20
+        input.nav = 1e20
+        input.postPrice = 1e20
+        input.tPlus = 1e20
+        let config = PreEarnings.toConfig(input)
+        let model = PreEarnings.buildModel(config)
+        let rows = PreEarnings.buildSensitivity(config, model)
+        #expect(rows.count == 10)
+        #expect(Set(rows.map(\.id)).count == rows.count)
+        #expect(PreEarnings.buildModel(config).sold.isFinite)
+        #expect(config.tPlus <= 60)
+        #expect(config.N <= 1e12)
+        #expect(config.P <= 1e15)
+        _ = PreEarnings.buildLockTables(config, model)
+    }
+
+    @Test func nonFiniteInputsAreBounded() {
+        var input = PreEarningsInputs()
+        input.shares = .infinity
+        input.cost = .nan
+        input.price = .infinity
+        input.nav = .nan
+        input.maxLoss = .infinity
+        input.feePct = .infinity
+        input.taxPct = .nan
+        input.lambda = .infinity
+        input.scenarios[0].probability = .infinity
+
+        let config = PreEarnings.toConfig(input)
+        #expect(config.N == 0)
+        #expect(config.C == 0)
+        #expect(config.P == 0)
+        #expect(config.NAV == 0)
+        #expect(config.maxLoss == 0)
+        #expect(config.fee == 0)
+        #expect(config.tax == 0)
+        #expect(config.lambda == 0)
+        #expect(config.scenarios.allSatisfy { $0.probability.isFinite })
+        _ = PreEarnings.buildModel(config)
+    }
+
     @Test func portfolioTotalsSumHoldings() {
         let holdings = [
             PreEarningsHolding(
