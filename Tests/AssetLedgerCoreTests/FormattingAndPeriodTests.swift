@@ -22,6 +22,19 @@ struct FormattingAndPeriodTests {
         #expect(Money.parseQuantity("12,5") == 12.5)
     }
 
+    @Test func hugeValuesDoNotTrap() {
+        #expect(Money.format(Int.max, .vi).hasPrefix("₫"))
+        #expect(Money.formatDouble(1e30, .vi).hasPrefix("₫"))
+        #expect(Money.formatDouble(-1e30, .vi, signed: true).hasPrefix("−₫"))
+        #expect(Money.formatDouble(.infinity, .vi) == "—")
+        #expect(Money.formatDouble(.nan, .vi) == "—")
+        #expect(Money.number(.nan, .vi) == "—")
+        #expect(Money.safeInt(1e30) == nil)
+        #expect(Money.safeInt(.nan) == nil)
+        #expect(Money.safeInt(1_000_000_000) == 1_000_000_000)
+        #expect(Money.parse("999999999999999999999999999") == nil)
+    }
+
     @Test func quarterPeriods() {
         #expect(Periods.periodOfDate("2025-02-14") == "2025-Q1")
         #expect(Periods.periodEnd("2024-Q2") == "2024-06-30")

@@ -12,32 +12,54 @@ enum Money {
         signed: Bool = false,
         currency: Bool = true
     ) -> String {
-        let safe = value == 0 ? 0 : value
-        if compact {
-            return compactFormat(safe, language, signed: signed, currency: currency)
-        }
+        formatDouble(Double(value), language, compact: compact, signed: signed, currency: currency)
+    }
 
+    /// Formats a Double without converting it to Int, so very large or negative
+    /// simulation values cannot trap. Non-finite values render as an em dash.
+    static func formatDouble(
+        _ value: Double,
+        _ language: AppLanguage,
+        compact: Bool = false,
+        signed: Bool = false,
+        currency: Bool = true
+    ) -> String {
+        guard value.isFinite else { return "—" }
+        if compact {
+            return compactFormat(value, language, signed: signed, currency: currency)
+        }
+        return plainDouble(value, language, signed: signed, currency: currency)
+    }
+
+    private static func plainDouble(
+        _ value: Double,
+        _ language: AppLanguage,
+        signed: Bool,
+        currency: Bool
+    ) -> String {
+        let rounded = value.rounded()
+        let magnitude = abs(rounded)
         let formatter = NumberFormatter()
         formatter.locale = locale(for: language)
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
         formatter.minimumFractionDigits = 0
-        let digits = formatter.string(from: NSNumber(value: safe)) ?? "\(safe)"
+        let digits = formatter.string(from: NSNumber(value: magnitude)) ?? "\(magnitude)"
 
         let sign: String
-        if signed && safe > 0 {
+        if signed && rounded > 0 {
             sign = "+"
-        } else if safe < 0 {
+        } else if rounded < 0 {
             sign = "−"
         } else {
             sign = ""
         }
-        let magnitude = safe < 0 ? digits.replacingOccurrences(of: "-", with: "") : digits
-        guard currency else { return sign + magnitude }
-        return "\(sign)₫\(magnitude)"
+        guard currency else { return sign + digits }
+        return "\(sign)₫\(digits)"
     }
 
     static func number(_ value: Double, _ language: AppLanguage, fractionDigits: Int = 0) -> String {
+        guard value.isFinite else { return "—" }
         let formatter = NumberFormatter()
         formatter.locale = locale(for: language)
         formatter.numberStyle = .decimal
@@ -53,12 +75,12 @@ enum Money {
     }
 
     private static func compactFormat(
-        _ value: Int,
+        _ value: Double,
         _ language: AppLanguage,
         signed: Bool,
         currency: Bool
     ) -> String {
-        let magnitude = abs(Double(value))
+        let magnitude = abs(value)
         let units: [(Double, String)]
         if language == .vi {
             units = [(1_000_000_000_000, " nghìn tỷ"), (1_000_000_000, " tỷ"), (1_000_000, " triệu"), (1_000, " nghìn")]
@@ -67,24 +89,33 @@ enum Money {
         }
 
         for (threshold, suffix) in units where magnitude >= threshold {
-            let scaled = Double(value) / threshold
+            let scaled = value / threshold
             let text = number(scaled, language, fractionDigits: 1) + suffix
             let sign = signed && value > 0 ? "+" : ""
             return currency ? "\(sign)₫\(text)" : sign + text
         }
 
-        return format(value, language, signed: signed, currency: currency)
+        return plainDouble(value, language, signed: signed, currency: currency)
+    }
+
+    /// Converts a Double to Int only when the rounded result is representable.
+    static func safeInt(_ value: Double) -> Int? {
+        guard value.isFinite else { return nil }
+        let rounded = value.rounded()
+        let upper = 9_223_372_036_854_775_808.0 // 2^63, exclusive upper bound
+        guard rounded >= -upper, rounded < upper else { return nil }
+        return Int(rounded)
     }
 
     /// Parses human-typed VND input such as `1.234.567`, `1,234,567`,
     /// `1,5 tr`, or `2 tỷ`.
     static func parse(_ raw: String) -> Int? {
         guard let value = parseNumber(raw) else { return nil }
-        return Int(value.rounded())
+        return safeInt(value)
     }
 
     static func parseQuantity(_ raw: String) -> Double? {
-        guard let value = parseNumber(raw) else { return nil }
+        guard let value = parseNumber(raw), value.isFinite else { return nil }
         return (value * 10_000).rounded() / 10_000
     }
 

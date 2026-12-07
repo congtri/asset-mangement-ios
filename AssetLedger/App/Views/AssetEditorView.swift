@@ -62,8 +62,9 @@ struct AssetEditorView: View {
     private var typedValue: Int? { Money.parse(valueText) }
 
     private var currentValue: Int {
-        if trackUnits, let quantity, let unitPrice {
-            return Int((quantity * Double(unitPrice)).rounded())
+        if trackUnits, let quantity, let unitPrice,
+           let value = Money.safeInt(quantity * Double(unitPrice)) {
+            return value
         }
         return typedValue ?? 0
     }
@@ -261,7 +262,11 @@ struct AssetEditorView: View {
             }
             quantityValue = parsedQuantity
             priceValue = parsedPrice
-            computedValue = Int((parsedQuantity * Double(parsedPrice)).rounded())
+            guard let value = Money.safeInt(parsedQuantity * Double(parsedPrice)) else {
+                error = "Enter a valid quantity and price."
+                return
+            }
+            computedValue = value
         } else {
             guard let parsedValue = typedValue, parsedValue > 0 else {
                 error = "Enter a valid value."

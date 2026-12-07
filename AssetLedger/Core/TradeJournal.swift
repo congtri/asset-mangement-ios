@@ -163,12 +163,10 @@ enum TradeJournal {
             throw TradeFillError(.invalidFill)
         }
         let grossAmountDouble = input.quantity * Double(input.price)
-        guard grossAmountDouble.isFinite,
-              grossAmountDouble.rounded() == grossAmountDouble,
-              grossAmountDouble <= Double(Int.max) else {
+        guard grossAmountDouble.rounded() == grossAmountDouble,
+              let grossAmount = Money.safeInt(grossAmountDouble) else {
             throw TradeFillError(.invalidFill)
         }
-        let grossAmount = Int(grossAmountDouble)
 
         let activeIndices = data.assets.indices.filter { index in
             let asset = data.assets[index]

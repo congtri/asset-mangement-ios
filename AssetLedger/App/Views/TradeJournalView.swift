@@ -49,10 +49,11 @@ struct TradeJournalView: View {
 
     private var pendingDelta: Int {
         guard let input = pendingTrade?.input else { return 0 }
-        let gross = Int(input.quantity.rounded()) * input.price
-        return input.side == .sell
-            ? gross - input.fees - input.taxes
-            : -(gross + input.fees + input.taxes)
+        let gross = input.quantity * Double(input.price)
+        let delta = input.side == .sell
+            ? gross - Double(input.fees) - Double(input.taxes)
+            : -(gross + Double(input.fees) + Double(input.taxes))
+        return Money.safeInt(delta) ?? 0
     }
 
     private func percentValue(_ text: String) -> Double? {
@@ -71,17 +72,17 @@ struct TradeJournalView: View {
               quantityValue > 0,
               let priceValue = Money.parse(price),
               priceValue > 0 else { return nil }
-        return Int((quantityValue * Double(priceValue)).rounded())
+        return Money.safeInt(quantityValue * Double(priceValue))
     }
 
     private var feePreview: Int? {
         guard let grossPreview, let percent = percentValue(fees) else { return nil }
-        return Int((Double(grossPreview) * percent / 100).rounded())
+        return Money.safeInt(Double(grossPreview) * percent / 100)
     }
 
     private var taxPreview: Int? {
         guard side == .sell, let grossPreview, let percent = percentValue(taxes) else { return nil }
-        return Int((Double(grossPreview) * percent / 100).rounded())
+        return Money.safeInt(Double(grossPreview) * percent / 100)
     }
 
     private var sortedFills: [StockTradeFill] {
@@ -392,10 +393,14 @@ struct TradeJournalView: View {
             ? nil
             : Money.parse(plannedPrice)
 
-        let grossAmount = Int((parsedQuantity * Double(parsedPrice)).rounded())
-        let feeAmount = Int((Double(grossAmount) * feePercent / 100).rounded())
+        guard let grossAmount = Money.safeInt(parsedQuantity * Double(parsedPrice)),
+              grossAmount > 0 else {
+            error = store.t("Check the quantity, price, fees, and taxes.")
+            return
+        }
+        let feeAmount = Money.safeInt(Double(grossAmount) * feePercent / 100) ?? 0
         let taxAmount = side == .sell
-            ? Int((Double(grossAmount) * taxPercent / 100).rounded())
+            ? (Money.safeInt(Double(grossAmount) * taxPercent / 100) ?? 0)
             : 0
 
         let input = TradeFillInput(

@@ -166,8 +166,8 @@ enum LedgerMath {
             cost = buyTotal
         } else {
             let buyPrice = asset.buyPrice ?? 0
-            guard buyPrice > 0 else { return nil }
-            cost = Int((quantity * Double(buyPrice)).rounded())
+            guard buyPrice > 0, let computedCost = Money.safeInt(quantity * Double(buyPrice)) else { return nil }
+            cost = computedCost
         }
         guard cost > 0 else { return nil }
         let current = currentValue ?? asset.value

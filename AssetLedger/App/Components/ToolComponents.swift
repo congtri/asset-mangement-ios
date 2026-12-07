@@ -5,19 +5,19 @@ import UniformTypeIdentifiers
 
 enum ToolFormat {
     static func money(_ value: Double, _ language: AppLanguage) -> String {
-        Money.format(Int(value.rounded()), language)
+        Money.formatDouble(value, language)
     }
 
     static func money(_ value: Double, _ language: AppLanguage, compact: Bool) -> String {
-        Money.format(Int(value.rounded()), language, compact: compact)
+        Money.formatDouble(value, language, compact: compact)
     }
 
     static func signedMoney(_ value: Double, _ language: AppLanguage) -> String {
-        Money.format(Int(value.rounded()), language, signed: true)
+        Money.formatDouble(value, language, signed: true)
     }
 
     static func plainMoney(_ value: Double, _ language: AppLanguage) -> String {
-        Money.format(Int(value.rounded()), language, currency: false)
+        Money.formatDouble(value, language, currency: false)
     }
 
     /// Accepts a whole percentage, e.g. `7` renders as `7%`.
