@@ -41,4 +41,16 @@ struct FormattingAndPeriodTests {
         let date = try #require(DateText.parseISO("2026-12-05"))
         #expect(DateText.dmy(date) == "05-12-2026")
     }
+
+    @Test func numberInputFormatting() {
+        #expect(NumberInputFormatter.groupedInteger("1000") == "1.000")
+        #expect(NumberInputFormatter.groupedInteger("000") == "0")
+        #expect(NumberInputFormatter.groupedInteger("") == "")
+        #expect(NumberInputFormatter.groupedInteger("10.000,95") == "10.000")
+        #expect(NumberInputFormatter.groupedDecimal("10000,95", maxFractionDigits: 2) == "10.000,95")
+        #expect(NumberInputFormatter.groupedDecimal("1.", maxFractionDigits: 2) == "1,")
+        #expect(NumberInputFormatter.groupedDecimal("-1000,5", maxFractionDigits: 2) == "-1.000,5")
+        #expect(NumberInputFormatter.formatDecimal(10000.95, maxFractionDigits: 2) == "10.000,95")
+        #expect(NumberInputFormatter.parseDecimal("10.000,95") == 10000.95)
+    }
 }

@@ -33,7 +33,7 @@ struct AssetEditorView: View {
         _group = State(initialValue: asset?.group ?? .cash)
         _valueText = State(initialValue: asset.map { String($0.value) } ?? "")
         _trackUnits = State(initialValue: asset?.quantity != nil)
-        _quantityText = State(initialValue: asset?.quantity.map { String($0) } ?? "1")
+        _quantityText = State(initialValue: asset?.quantity.map { NumberInputFormatter.formatDecimal($0, maxFractionDigits: 4) } ?? "1")
         _unit = State(initialValue: asset?.unit ?? AssetEditorView.defaultUnit(asset?.group ?? .cash))
         _unitPriceText = State(initialValue: asset?.unitPrice.map { String($0) } ?? "")
         _buyPriceText = State(initialValue: asset?.buyPrice.map { String($0) } ?? "")
@@ -96,7 +96,8 @@ struct AssetEditorView: View {
 
                     if trackUnits {
                         HStack {
-                            TextField(store.t("Quantity"), text: $quantityText)
+                            TextField(store.t("Quantity"), text: $quantityText.groupedNumber(allowsDecimal: true, maxFractionDigits: 4))
+                                .keyboardType(.decimalPad)
                             Divider()
                             TextField(store.t("Unit"), text: $unit)
                                 .frame(maxWidth: 110)
@@ -233,7 +234,8 @@ struct AssetEditorView: View {
         HStack {
             Text(label)
             Spacer()
-            TextField("0", text: text)
+            TextField("0", text: text.groupedNumber(allowsDecimal: false))
+                .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .frame(maxWidth: 180)

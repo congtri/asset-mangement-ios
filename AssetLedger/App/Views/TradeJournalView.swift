@@ -9,8 +9,8 @@ struct TradeJournalView: View {
     @State private var side: TradeSide = .buy
     @State private var quantity = ""
     @State private var price = ""
-    @State private var fees = "0.15"
-    @State private var taxes = "0.1"
+    @State private var fees = "0,15"
+    @State private var taxes = "0,1"
     @State private var plannedPrice = ""
     @State private var sector = ""
     @State private var note = ""
@@ -182,16 +182,16 @@ struct TradeJournalView: View {
                 }
 
                 HStack(spacing: 8) {
-                    field(store.t("Quantity (shares)"), text: $quantity, placeholder: "1000", keyboard: .numberPad)
-                    field(store.t("Execution price"), text: $price, placeholder: "100,000")
+                    field(store.t("Quantity (shares)"), text: $quantity.groupedNumber(allowsDecimal: false), placeholder: "1.000", keyboard: .numberPad)
+                    field(store.t("Execution price"), text: $price.groupedNumber(allowsDecimal: false), placeholder: "100.000")
                 }
                 HStack(spacing: 8) {
-                    field(store.t("Planned price"), text: $plannedPrice, placeholder: store.t("Optional"))
+                    field(store.t("Planned price"), text: $plannedPrice.groupedNumber(allowsDecimal: false), placeholder: store.t("Optional"))
                     field(store.t("Sector"), text: $sector, placeholder: store.t("Optional"), keyboard: .default)
                 }
                 HStack(spacing: 8) {
-                    field(store.t("Fee (%)"), text: $fees)
-                    field(store.t("Sell tax (%)"), text: $taxes)
+                    field(store.t("Fee (%)"), text: $fees.groupedNumber(allowsDecimal: true, maxFractionDigits: 2))
+                    field(store.t("Sell tax (%)"), text: $taxes.groupedNumber(allowsDecimal: true, maxFractionDigits: 2))
                         .disabled(side == .buy)
                         .opacity(side == .buy ? 0.5 : 1)
                 }
@@ -448,8 +448,8 @@ struct TradeJournalView: View {
             _ = try store.recordTradeFill(input, cash: target, cashDelta: delta)
             quantity = ""
             price = ""
-            fees = "0.15"
-            taxes = "0.1"
+            fees = "0,15"
+            taxes = "0,1"
             plannedPrice = ""
             note = ""
             pendingTrade = nil

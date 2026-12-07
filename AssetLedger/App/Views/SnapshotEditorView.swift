@@ -89,7 +89,8 @@ struct SnapshotEditorView: View {
                             TextField("0", text: Binding(
                                 get: { groupTexts[group] ?? "" },
                                 set: { groupTexts[group] = $0 }
-                            ))
+                            ).groupedNumber(allowsDecimal: false))
+                            .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
                             .frame(maxWidth: 180)
@@ -101,7 +102,8 @@ struct SnapshotEditorView: View {
                     HStack {
                         Text(store.t("Total liabilities"))
                         Spacer()
-                        TextField("0", text: $liabilityText)
+                        TextField("0", text: $liabilityText.groupedNumber(allowsDecimal: false))
+                            .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
                             .frame(maxWidth: 180)

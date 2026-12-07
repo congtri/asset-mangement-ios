@@ -108,7 +108,7 @@ struct ToolNumberField: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(AppTheme.muted(scheme))
             HStack(spacing: 8) {
-                TextField(label, value: $value, format: .number.precision(.fractionLength(fractionDigits)))
+                TextField(label, value: $value, format: .number.locale(Locale(identifier: "vi_VN")).precision(.fractionLength(fractionDigits)))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(.system(.body, design: .rounded))
@@ -141,7 +141,7 @@ struct ToolInlineNumberField: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField(placeholder, value: $value, format: .number.precision(.fractionLength(fractionDigits)))
+            TextField(placeholder, value: $value, format: .number.locale(Locale(identifier: "vi_VN")).precision(.fractionLength(fractionDigits)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(.system(.subheadline, design: .rounded))
